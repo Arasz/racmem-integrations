@@ -14,7 +14,7 @@ export function sandbox() {
   const dataRoot = join(root, "data");
   const config = join(root, "config");
   for (const dir of [repo, dataRoot, config]) mkdirSync(dir);
-  const env = cleanEnv({ HOME: root, CLAUDE_CONFIG_DIR: config, RACMEM_BIN: fakeCli });
+  const env = cleanEnv({ HOME: root, CLAUDE_CONFIG_DIR: config, CODEX_HOME: join(root, ".codex"), RACMEM_BIN: fakeCli });
   git(repo, "init", "-q");
   git(repo, "-c", "user.name=t", "-c", "user.email=t@invalid", "commit", "-q", "--allow-empty", "-m", "init");
   const log = join(root, "calls.log");

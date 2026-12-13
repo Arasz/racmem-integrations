@@ -3,7 +3,8 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const HOOK = join(import.meta.dir, "..", "harness", "claude", "rag", "hooks", "prompt-context.ts");
+const hookOf = (...plugin: string[]) => join(import.meta.dir, "..", "harness", ...plugin, "hooks", "prompt-context.ts");
+const HOOK = hookOf("claude", "rag");
 const HITS = JSON.stringify({
 	data: { results: [{ hash: "h1", ranking: 1, path: "/p/docs/a.md", snippet: "retry limit decision" }], code: [] },
 });
@@ -40,8 +41,8 @@ process.stdin.on("data", (c) => {
 
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-async function run(stdin: object | string, env: Record<string, string> = {}): Promise<{ code: number; out: string }> {
-	const proc = Bun.spawn(["bun", HOOK], {
+async function run(stdin: object | string, env: Record<string, string> = {}, hook = HOOK): Promise<{ code: number; out: string }> {
+	const proc = Bun.spawn(["bun", hook], {
 		stdin: new Blob([typeof stdin === "string" ? stdin : JSON.stringify(stdin)]),
 		stdout: "pipe",
 		stderr: "pipe",
@@ -54,6 +55,15 @@ async function run(stdin: object | string, env: Record<string, string> = {}): Pr
 const PROMPT = "why does the sync retry loop give up after three attempts in the cloud path";
 
 describe("prompt-context hook", () => {
+	test("the Codex copy answers a Codex payload with only the keys Codex accepts", async () => {
+		const payload = { session_id: "s1", turn_id: "t1", transcript_path: null, cwd: project, hook_event_name: "UserPromptSubmit", model: "m", permission_mode: "default", prompt: PROMPT };
+		const { code, out } = await run(payload, {}, hookOf("codex"));
+		expect(code).toBe(0);
+		const body = JSON.parse(out);
+		expect(Object.keys(body)).toEqual(["hookSpecificOutput"]);
+		expect(Object.keys(body.hookSpecificOutput).sort()).toEqual(["additionalContext", "hookEventName"]);
+	});
+
 	test("prints additionalContext for a substantial prompt", async () => {
 		const { code, out } = await run({ prompt: PROMPT, session_id: "s1", cwd: project });
 		expect(code).toBe(0);

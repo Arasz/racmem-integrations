@@ -19,6 +19,14 @@ const CODEX_HOOKS = "harness/codex/hooks";
 const HOOK_SCRIPTS = ["prompt-context.ts", "store.ts"];
 /** Aliases that only the user types; Codex would also pick them on its own. */
 const TYPED_ONLY = ["find", "remember", "retrieve"];
+const HOOK_NOT_RUNNING = [
+  "## Hook not running",
+  "",
+  "Codex runs a plugin hook only after the user approves it; `/hooks` shows its state. `RACMEM_RAG=0`",
+  "turns the memory hook off, and the hook needs `bun` on `PATH`. Skills and the MCP server work without it.",
+  "To tell: the `racmem` tools answer, but no memory context is added to prompts.",
+  "",
+].join("\n");
 const SKILL_DIR_NOTE = "`<SKILL_DIR>` is the folder that holds this file.";
 
 /** The Codex text of a Claude SKILL.md; throws when a Claude-only construct has no rewrite. */
@@ -28,13 +36,16 @@ function codexSkill(name: string, text: string): string {
     .replaceAll("${CLAUDE_SKILL_DIR}", "<SKILL_DIR>")
     .replaceAll("`${CLAUDE_SESSION_ID}`", "the value of `$CODEX_THREAD_ID`")
     .replaceAll("run `claude mcp get racmem` (or with the older server key `ai-raccoon`)", "run `codex mcp get racmem` (or with the older server key `ai-raccoon`)")
-    .replaceAll('agent-rules.ts"', 'agent-rules.ts" --harness codex');
+    .replaceAll('agent-rules.ts"', 'agent-rules.ts" --harness codex')
+    .replace(/^## Mods blocked\n[\s\S]*?(?=^## |(?![\s\S]))/m, HOOK_NOT_RUNNING);
   if (name === "agent-rules") {
     out = out.replaceAll("make Claude search", "make Codex search").replaceAll("`~/.claude/CLAUDE.md`", "`~/.codex/AGENTS.md`").replaceAll("CLAUDE.md", "AGENTS.md")
-      .replace("is a generated copy. Do not edit it.", "is a generated copy. Do not edit it.\nWhen `.ai-badger/AGENTS.override.md` exists, it is the file: Codex reads it instead.");
+      .replace("is a generated copy. Do not edit it.", "is a generated copy. Do not edit it.\nWhen `.ai-badger/AGENTS.override.md` exists, it is the file: Codex reads it instead.")
+      .replaceAll("Without `.ai-badger/AGENTS.md`, leave out", "Without `.ai-badger/AGENTS.md` or `.ai-badger/AGENTS.override.md`, leave out")
+      .replaceAll("| Repository has `.ai-badger/AGENTS.md` |", "| Repository has `.ai-badger/AGENTS.md` or `AGENTS.override.md` |");
   }
   if (out.includes("<SKILL_DIR>")) out = out.replace(/^(---\n[\s\S]*?\n---\n)/, `$1\n${SKILL_DIR_NOTE}\n`);
-  const left = out.match(/\$ARGUMENTS|CLAUDE_|disable-model-invocation|claude mcp/)?.[0];
+  const left = out.match(/\$ARGUMENTS|CLAUDE_|disable-model-invocation|claude mcp|Claude Code|disableAllHooks/)?.[0];
   if (left) throw new Error(`${name}: no Codex rewrite for ${left}`);
   return out;
 }

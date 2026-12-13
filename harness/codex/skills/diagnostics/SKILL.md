@@ -49,8 +49,8 @@ backend proves it serves this data root, or starts `racmem serve` there. Exit 50
 listener on the port could not prove it. The proxy does not start another backend then. Stop the
 foreign listener or pass `--port`. Another data root needs `--data-root` before the verb.
 
-## Mods blocked
+## Hook not running
 
-Claude Code mods and hooks can be disabled (`disableAllHooks`, `allowManagedModsOnly`). Then the
-status line and hook-based memory context do not show. Skills and the MCP server still work.
-To tell: the `racmem` tools answer, but no hook output appears in the session.
+Codex runs a plugin hook only after the user approves it; `/hooks` shows its state. `RACMEM_RAG=0`
+turns the memory hook off, and the hook needs `bun` on `PATH`. Skills and the MCP server work without it.
+To tell: the `racmem` tools answer, but no memory context is added to prompts.

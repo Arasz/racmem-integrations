@@ -31,7 +31,7 @@ describe("Codex plugin", () => {
 		const config = json(plugin, "hooks", "hooks.json");
 		expect(Object.keys(config).sort()).toEqual(["description", "hooks"]);
 		expect(Object.keys(config.hooks)).toEqual(["UserPromptSubmit"]);
-		expect(config.hooks.UserPromptSubmit[0].hooks[0].command).toBe('bun "${PLUGIN_ROOT}/hooks/prompt-context.ts"');
+		expect(config.hooks.UserPromptSubmit[0].hooks[0].command).toBe('CLAUDE_PLUGIN_DATA= bun "${PLUGIN_ROOT}/hooks/prompt-context.ts"');
 	});
 
 	test("ships every Claude skill except the typed-only aliases", () => {
@@ -42,7 +42,7 @@ describe("Codex plugin", () => {
 	test("no skill keeps a Claude-only construct", () => {
 		for (const name of skills()) {
 			const text = read(plugin, "skills", name, "SKILL.md");
-			expect({ name, found: text.match(/\$ARGUMENTS|CLAUDE_|disable-model-invocation|claude mcp/)?.[0] }).toEqual({ name, found: undefined });
+			expect({ name, found: text.match(/\$ARGUMENTS|CLAUDE_|disable-model-invocation|claude mcp|Claude Code|disableAllHooks/)?.[0] }).toEqual({ name, found: undefined });
 		}
 	});
 

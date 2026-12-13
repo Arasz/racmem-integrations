@@ -110,5 +110,14 @@ describe("sync-common generates the Codex plugin", () => {
     expect(result.code).toBe(2);
     expect(result.out).toContain("CLAUDE_");
     expect(existsSync(join(root, made))).toBe(false);
+    expect(existsSync(join(root, vendored))).toBe(false);
+  });
+
+  test("replaces the section about blocked Claude mods", () => {
+    put(source, skill("## Mods blocked\n\nClaude Code mods can be disabled.\n\n## Next\n\nkept"));
+    expect(run().code).toBe(0);
+    const text = readFileSync(join(root, made), "utf8");
+    expect(text).toContain("## Hook not running");
+    expect(text).toContain("## Next\n\nkept");
   });
 });

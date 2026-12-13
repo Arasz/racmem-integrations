@@ -14,7 +14,7 @@ Arguments: take it from the user's request.
 
 ## Target
 
-| Repository has `.ai-badger/AGENTS.md` | Yes | No |
+| Repository has `.ai-badger/AGENTS.md` or `AGENTS.override.md` | Yes | No |
 |---|---|---|
 | File | `.ai-badger/AGENTS.md` | user-level `AGENTS.md` (`~/.codex/AGENTS.md`) |
 | Project id | required | none: the file applies to every project |
@@ -31,7 +31,7 @@ For an ai-badger project, first get the id with `racmem:project-id`.
 bun "<SKILL_DIR>/scripts/agent-rules.ts" --harness codex --project-id <id>
 ```
 
-Without `.ai-badger/AGENTS.md`, leave out `--project-id`. Add `--remove` to take the block out.
+Without `.ai-badger/AGENTS.md` or `.ai-badger/AGENTS.override.md`, leave out `--project-id`. Add `--remove` to take the block out.
 Add `--dir <path>` for another repository.
 
 The command prints a diff and writes nothing. Show the diff, and add `--write` only after the user

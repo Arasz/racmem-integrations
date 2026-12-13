@@ -16,7 +16,7 @@ codex plugin add racmem@racmem-integrations
 
 Restart Codex, then approve the hook when Codex asks (`/hooks` shows its state). An unapproved hook does not run.
 
-If you added this marketplace before the Codex plugin existed, run `codex plugin marketplace upgrade racmem-integrations`, then `codex plugin remove` for `racmem-rag` and `racmem-stats`: they are the Claude plugins.
+If you added this marketplace before the Codex plugin existed, run `codex plugin marketplace upgrade racmem-integrations` and `codex plugin add racmem@racmem-integrations`. Run `codex plugin remove` for `racmem-rag` and `racmem-stats`: they are the Claude plugins. If `~/.codex/config.toml` has `enabled = false` under `[plugins."racmem@racmem-integrations"]`, set it to `true`.
 
 ## What is different from Claude Code
 

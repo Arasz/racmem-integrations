@@ -1,0 +1,76 @@
+---
+name: record-decision
+description: >-
+  Records and manages project decisions in the racmem decision graph. Use when asked to
+  "record a decision", "write an ADR", "log why we chose this", "supersede that decision",
+  "find a precedent", "export the decisions", or before an implementation that changes how
+  something works.
+argument-hint: "[decision]"
+---
+
+`<SKILL_DIR>` is the folder that holds this file.
+
+# Record a decision
+
+Decision: take it from the user's request.
+
+Record the decision BEFORE you implement it. Decision tools always need `projectId`; they never
+take it from the working directory. Take it from the project instructions, else the `projectId:` line this command prints:
+
+```bash
+bun "<SKILL_DIR>/../project-id/scripts/project-id.ts"
+```
+
+Exit 19: several projects have this name, so ask the user which one. Exit 18: not registered, so tell
+the user and follow the `racmem:project-id` skill; register or alias only when they ask. Exit 1:
+report the message. Without `bun`, the `racmem:project-id` skill lists the `racmem` commands.
+
+## Record
+
+1. Search first: `find_decision_precedents` (`projectId`, `scenario`) or `query_decisions`
+   (`projectId`, `query`). Say which precedent applies and which does not.
+2. Register the task once, at work start: `register_decision_task` (`projectId`, `taskId`,
+   `sessionId` the value of `$CODEX_THREAD_ID`, `requestId`, `title`, optional `sourceRef`).
+   Task data does not change later.
+3. Call `record_decision`: `projectId`, `taskId`, `sessionId`, `requestId`, `title`, `category`,
+   `scenario`, `outcome`, `reasoning`. Optional: `status` (default `proposed`), `confidence`,
+   `maker`, `alternatives`, `consequences`, `sources`, `validFrom`, `validUntil`.
+   Use a new `requestId` for each new write. Send the same `sessionId` and `requestId` again to
+   retry one write safely.
+
+## Change a decision
+
+Each change needs `expectedVersion` from `get_decision`. A stale version is refused: read again.
+
+- `amend_decision`: new content, with `changeReason`. Identity and status stay.
+- `transition_decision`: `targetStatus` is `accepted`, `rejected` or `deprecated`.
+- `supersede_decision`: `replacementId`, `replacedId`, both expected versions, `reason`.
+  The supersession edge is permanent.
+- `link_decisions`: `sourceId`, `targetId`, `kind` (`depends_on`, `supports`, `contradicts`),
+  `reason`, `expectedProjectRevision`. `unlink_decisions` removes an edge but keeps it in history.
+
+## Read
+
+- `get_decision`: one decision. `includeHistory` adds every version; `includeGraph` adds related
+  decisions and edges.
+- Use the CLI below for bulk decision preview and export.
+
+## CLI twin
+
+Use the CLI for bulk preview and export. If an MCP write reply fails, check with the CLI before
+retrying with the same `requestId`. A new `requestId` creates a new write.
+
+```
+racmem decisions task register --project-id <id> --task-id <task> --title <text>
+racmem decisions record --project-id <id> --task-id <task> --input decision.json
+racmem decisions get <decision> --project-id <id> [--history]
+racmem decisions query --project-id <id> [--query <text>] [--category <name>]
+racmem decisions export --project-id <id> [--all] --output decisions.json
+racmem decisions preview --project-id <id> [--all]
+```
+
+- `decision.json` holds `title`, `category`, `scenario`, `outcome`, `reasoning` and the optional
+  fields. It must not hold `taskId`, `sessionId` or `requestId`.
+- Without `--session-id` and `--request-id` the CLI makes them and prints them to stderr. Pass them
+  back to retry.
+- Amend, transition, supersede and link have no CLI verb: use the tools.

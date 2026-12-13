@@ -64,7 +64,7 @@ Hooks and mods only add to what the skills do. If they are blocked, the skills s
 
 - Claude Code: `harness/claude/skills`, `harness/claude/stats`, `harness/claude/rag`.
 - pi: `harness/pi`, the `mem-based-rag` and `query-pipeline` extensions on the shared core in `common/src/rag`.
-- Codex: not built yet, see `harness/codex/README.md`.
+- Codex: skills and the memory retrieval hook, see [harness/codex](harness/codex/README.md).
 
 ## Development
 

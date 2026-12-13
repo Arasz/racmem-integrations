@@ -97,3 +97,36 @@ describe("agent-rules script", () => {
     expect(box.read(user)).toBe("<!-- racmem:start -->\n");
   });
 });
+
+describe("agent-rules script for Codex", () => {
+  const agents = "example-repo/.ai-badger/AGENTS.md";
+  const override = "example-repo/.ai-badger/AGENTS.override.md";
+  const codex = ["--harness", "codex"];
+
+  test("writes the ai-badger AGENTS file and leaves the CLAUDE file alone", () => {
+    box.put(agents, doc);
+    box.put(badger, doc);
+    expect(box.run(script, [...codex, "--project-id", "example-repo", "--write"]).code).toBe(0);
+    expect(box.read(agents)).toContain("`example-repo`");
+    expect(box.read(badger)).toBe(doc);
+  });
+
+  test("prefers the override file, which Codex reads instead of AGENTS.md", () => {
+    box.put(agents, doc);
+    box.put(override, doc);
+    expect(box.run(script, [...codex, "--project-id", "example-repo", "--write"]).code).toBe(0);
+    expect(box.read(override)).toContain("racmem:start");
+    expect(box.read(agents)).toBe(doc);
+  });
+
+  test("without ai-badger it targets AGENTS.md in the Codex home", () => {
+    expect(box.run(script, [...codex, "--write"]).code).toBe(0);
+    expect(box.read(".codex/AGENTS.md")).toStartWith("<!-- racmem:start -->");
+    expect(box.exists(user)).toBe(false);
+  });
+
+  test("an unknown harness is refused", () => {
+    expect(box.run(script, ["--harness", "other", "--write"]).code).toBe(1);
+    expect(box.exists(user)).toBe(false);
+  });
+});

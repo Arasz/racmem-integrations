@@ -1,0 +1,8 @@
+{
+  "description": "Adds racmem memory context to each substantial prompt. Off with RACMEM_RAG=0.",
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "CLAUDE_PLUGIN_DATA= bun \"${PLUGIN_ROOT}/hooks/prompt-context.ts\"", "timeout": 30 }] }
+    ]
+  }
+}

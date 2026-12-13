@@ -78,3 +78,46 @@ describe("sync-common", () => {
     expect(existsSync(join(root, vendored))).toBe(false);
   });
 });
+
+describe("sync-common generates the Codex plugin", () => {
+  const source = "harness/claude/skills/skills/demo/SKILL.md";
+  const made = "harness/codex/skills/demo/SKILL.md";
+  const skill = (body: string) => `---\nname: demo\ndescription: d\n---\n\n${body}\n`;
+
+  test("rewrites the Claude variables and leaves out the typed-only aliases", () => {
+    put(source, skill('Fact: $ARGUMENTS\n\nbun "${CLAUDE_SKILL_DIR}/scripts/a.ts"\nsessionId `${CLAUDE_SESSION_ID}`'));
+    put("harness/claude/skills/skills/find/SKILL.md", skill("alias"));
+    expect(run().code).toBe(0);
+    const text = readFileSync(join(root, made), "utf8");
+    expect(text).toContain("Fact: take it from the user's request.");
+    expect(text).toContain('bun "<SKILL_DIR>/scripts/a.ts"');
+    expect(text).toContain("sessionId the value of `$CODEX_THREAD_ID`");
+    expect(existsSync(join(root, "harness/codex/skills/find"))).toBe(false);
+  });
+
+  test("--check fails when a Claude skill changed after the last sync", () => {
+    put(source, skill("one"));
+    run();
+    put(source, skill("two"));
+    const result = run("--check");
+    expect(result.code).toBe(1);
+    expect(result.out).toContain("changed: demo/SKILL.md");
+  });
+
+  test("a Claude construct with no rewrite stops the sync", () => {
+    put(source, skill("see ${CLAUDE_PLUGIN_ROOT}/x"));
+    const result = run();
+    expect(result.code).toBe(2);
+    expect(result.out).toContain("CLAUDE_");
+    expect(existsSync(join(root, made))).toBe(false);
+    expect(existsSync(join(root, vendored))).toBe(false);
+  });
+
+  test("replaces the section about blocked Claude mods", () => {
+    put(source, skill("## Mods blocked\n\nClaude Code mods can be disabled.\n\n## Next\n\nkept"));
+    expect(run().code).toBe(0);
+    const text = readFileSync(join(root, made), "utf8");
+    expect(text).toContain("## Hook not running");
+    expect(text).toContain("## Next\n\nkept");
+  });
+});

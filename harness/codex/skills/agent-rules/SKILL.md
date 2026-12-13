@@ -1,0 +1,66 @@
+---
+name: agent-rules
+description: >-
+  Adds, updates or removes the racmem rules block in agent instruction files. Use when asked to
+  "add racmem rules", "make Codex search memory first", "set up memory instructions",
+  "update the memory rules" or "remove the racmem block".
+---
+
+`<SKILL_DIR>` is the folder that holds this file.
+
+# racmem agent rules
+
+Arguments: take it from the user's request.
+
+## Target
+
+| Repository has `.ai-badger/AGENTS.md` or `AGENTS.override.md` | Yes | No |
+|---|---|---|
+| File | `.ai-badger/AGENTS.md` | user-level `AGENTS.md` (`~/.codex/AGENTS.md`) |
+| Project id | required | none: the file applies to every project |
+| Kept on re-scaffold | wrapped in `ai-badger:keep` markers | not needed |
+
+The root `AGENTS.md` of an ai-badger project is a generated copy. Do not edit it.
+When `.ai-badger/AGENTS.override.md` exists, it is the file: Codex reads it instead.
+
+## Run
+
+For an ai-badger project, first get the id with `racmem:project-id`.
+
+```
+bun "<SKILL_DIR>/scripts/agent-rules.ts" --harness codex --project-id <id>
+```
+
+Without `.ai-badger/AGENTS.md` or `.ai-badger/AGENTS.override.md`, leave out `--project-id`. Add `--remove` to take the block out.
+Add `--dir <path>` for another repository.
+
+The command prints a diff and writes nothing. Show the diff, and add `--write` only after the user
+agrees.
+
+Two replies need no write:
+
+- "already in this file": rules from another source are there, such as the `## MCP Tools:
+  racmem` section that ai-badger writes. Report it. Do not add a second set.
+- A refusal about markers: report the line. The user repairs the file.
+
+## Without bun
+
+Check that the file has no `racmem` section already. Then add this block at the end, and show
+the change first. In `.ai-badger/AGENTS.md`, put `<!-- ai-badger:keep-start -->` on the line before
+it and `<!-- ai-badger:keep-end -->` on the line after it, and replace the sentence that begins with
+"Pass the project id" with "Pass `projectId` `<id>` on every call."
+
+```markdown
+<!-- racmem:start -->
+## racmem memory
+
+Search memory first, before web search, code search or a question to the user. Pass the project id of the current repository; the `racmem:project-id` skill finds it.
+
+- Search: `query` with `scope` `all` and your session id as `sessionId`, in 2 or 3 phrasings.
+- A hit that decides the question is evidence: cite its source path.
+- A partial hit gets one targeted external search. No hit: search outside, then save the finding.
+- Save durable facts with `add_memory`, and set `sourceFile` to where the fact came from.
+- Promote a fact that other projects need with `share_memory`.
+- Keep the documentation searchable: check `get_watch_status`, then `add_watch` if no watch exists.
+<!-- racmem:end -->
+```

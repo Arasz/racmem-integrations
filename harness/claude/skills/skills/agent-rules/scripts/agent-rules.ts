@@ -61,21 +61,30 @@ function main(argv: string[]): number {
     options: {
       dir: { type: "string" },
       "project-id": { type: "string" },
+      harness: { type: "string" },
       remove: { type: "boolean" },
       write: { type: "boolean" },
     },
   });
   const repo = findRepo(values.dir ?? process.cwd());
-  const badger = join(repo.top, ".ai-badger", "CLAUDE.md");
-  const inRepo = existsSync(badger);
-  const target = inRepo ? badger : join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "CLAUDE.md");
+  const harness = values.harness ?? "claude";
+  if (harness !== "claude" && harness !== "codex") throw new Error(`unknown harness: ${harness}`);
+  const codex = harness === "codex";
+  const name = codex ? "AGENTS.md" : "CLAUDE.md";
+  // Codex reads AGENTS.override.md instead of AGENTS.md when both exist
+  const projectFiles = (codex ? ["AGENTS.override.md", name] : [name]).map((file) => join(repo.top, ".ai-badger", file));
+  const found = projectFiles.find((file) => existsSync(file));
+  const inRepo = found !== undefined;
+  const badger = found ?? projectFiles.at(-1)!;
+  const home = codex ? process.env.CODEX_HOME || join(homedir(), ".codex") : process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
+  const target = inRepo ? badger : join(home, name);
   const projectId = values["project-id"];
 
   if (!values.remove && inRepo && !projectId) {
     throw new Error(`${badger} is a project file: pass --project-id (the project-id skill finds it)`);
   }
   if (!inRepo && projectId) {
-    throw new Error(`no .ai-badger/CLAUDE.md here, so the target is ${target}, which applies to every project: leave out --project-id`);
+    throw new Error(`no .ai-badger/${name} here, so the target is ${target}, which applies to every project: leave out --project-id`);
   }
 
   const before = existsSync(target) ? readFileSync(target, "utf8") : "";
@@ -98,7 +107,7 @@ function main(argv: string[]): number {
   replaceFile(target, result.text);
   console.log("written");
   if (inRepo) {
-    console.log("The root CLAUDE.md is a generated copy: it gets this change at the next ai-badger re-scaffold.");
+    console.log(`The root ${name} is a generated copy: it gets this change at the next ai-badger re-scaffold.`);
   }
   return 0;
 }

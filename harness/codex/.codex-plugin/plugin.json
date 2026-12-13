@@ -1,0 +1,11 @@
+{
+  "name": "racmem",
+  "version": "0.3.0",
+  "description": "racmem memory for Codex: skills, and memory context added to each substantial prompt.",
+  "author": { "name": "Arasz", "url": "https://github.com/Arasz" },
+  "homepage": "https://github.com/Arasz/racmem-integrations",
+  "repository": "https://github.com/Arasz/racmem-integrations",
+  "license": "MIT",
+  "skills": "./skills",
+  "hooks": "./hooks/hooks.json"
+}
